@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>Málaga 2027 · Sub-2h38</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-hover: #26354d;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent2: #22c55e;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      padding-bottom: 84px;
+    }
+    header {
+      background: linear-gradient(135deg, #0f172a 0%, #1e3a5f 100%);
+      padding: 18px 16px 14px;
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .header-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    h1 { font-size: 1.15rem; font-weight: 800; letter-spacing: -0.02em; }
+    .badge {
+      background: rgba(56, 189, 248, 0.16);
+      color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .subhead {
+      margin-top: 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.76rem;
+      color: var(--muted);
+    }
+    .sheet-link {
+      color: var(--accent2);
+      text-decoration: none;
+      font-weight: 600;
+    }
+    main {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 14px 12px;
+    }
+    .section { display: none; }
+    .section.active { display: block; }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    @media (min-width: 640px) {
+      .kpi-grid { grid-template-columns: repeat(4, 1fr); }
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .kpi-label { font-size: 0.72rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-size: 1.5rem; font-weight: 800; margin-top: 4px; }
+    .kpi-sub { font-size: 0.76rem; color: var(--muted); margin-top: 2px; }
+    .prog-bar {
+      height: 6px;
+      background: #0f172a;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 8px;
+    }
+    .prog-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent), var(--accent2));
+      border-radius: 999px;
+      transition: width 0.4s ease;
+    }
+    .card-title {
+      font-size: 0.92rem;
+      font-weight: 700;
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .chart-wrap {
+      position: relative;
+      height: 250px;
+      width: 100%;
+    }
+    .filters {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 8px;
+      margin-bottom: 8px;
+    }
+    .chip {
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .chip.active {
+      background: var(--accent);
+      color: #0f172a;
+      border-color: var(--accent);
+    }
+    .act-item {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 8px;
+    }
+    .act-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .act-type {
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      text-transform: uppercase;
+    }
+    .t-run { background: rgba(56,189,248,0.18); color: #38bdf8; }
+    .t-bike { background: rgba(34,197,94,0.18); color: #4ade80; }
+    .t-gym { background: rgba(245,158,11,0.18); color: #fbbf24; }
+    .t-other { background: rgba(148,163,184,0.18); color: #cbd5e1; }
+    .act-date { font-size: 0.76rem; color: var(--muted); }
+    .act-metrics {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 8px;
+      font-size: 0.85rem;
+    }
+    .act-metrics b { color: var(--text); }
+    .act-note {
+      margin-top: 6px;
+      font-size: 0.78rem;
+      color: var(--accent2);
+    }
+    .plan-row {
+      display: grid;
+      grid-template-columns: 78px 1fr auto;
+      gap: 8px;
+      padding: 10px;
+      border-bottom: 1px solid var(--border);
+      align-items: center;
+      font-size: 0.82rem;
+    }
+    .plan-row.current {
+      background: rgba(56, 189, 248, 0.12);
+      border-left: 3px solid var(--accent);
+      border-radius: 8px;
+    }
+    .plan-km { font-weight: 800; color: var(--accent); text-align: right; }
+    .gym-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .gym-item:last-child { border-bottom: none; }
+    .gym-item input[type="checkbox"] {
+      width: 20px;
+      height: 20px;
+      margin-top: 2px;
+      accent-color: var(--accent2);
+      flex-shrink: 0;
+    }
+    .gym-item.done label { text-decoration: line-through; color: var(--muted); }
+    .gym-desc { font-size: 0.78rem; color: var(--muted); display: block; margin-top: 2px; }
+    .reset-btn {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 0.75rem;
+      cursor: pointer;
+    }
+    nav.bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: rgba(15, 23, 42, 0.96);
+      backdrop-filter: blur(10px);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      padding: 8px 4px calc(8px + env(safe-area-inset-bottom));
+      z-index: 30;
+    }
+    .nav-btn {
+      background: none;
+      border: none;
+      color: var(--muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      font-size: 0.7rem;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 4px 0;
+    }
+    .nav-btn span.ico { font-size: 1.2rem; }
+    .nav-btn.active { color: var(--accent); }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-top">
+      <h1>🏃‍♂️ Málaga 2027 · Sub-2h38</h1>
+      <div class="badge" id="countdownBadge">-- días</div>
+    </div>
+    <div class="subhead">
+      <span id="updatedTxt">Actualizado: --</span>
+      <a class="sheet-link" id="sheetLink" href="#" target="_blank" rel="noopener">📊 Google Sheets ↗</a>
+    </div>
+  </header>
+
+  <main>
+    <!-- TAB 1: RESUMEN -->
+    <section id="tab-resumen" class="section active">
+      <div class="kpi-grid">
+        <div class="card">
+          <div class="kpi-label">Km esta semana</div>
+          <div class="kpi-val" id="kpiKm">--</div>
+          <div class="kpi-sub" id="kpiKmSub">Objetivo: -- km</div>
+          <div class="prog-bar"><div class="prog-fill" id="kpiKmBar" style="width:0%"></div></div>
+        </div>
+        <div class="card">
+          <div class="kpi-label">Carga Equiv.</div>
+          <div class="kpi-val" id="kpiEq">--</div>
+          <div class="kpi-sub">Carrera + Bici Z2</div>
+        </div>
+        <div class="card">
+          <div class="kpi-label">Bici / Fuerza</div>
+          <div class="kpi-val" id="kpiCross">--</div>
+          <div class="kpi-sub">Semana actual</div>
+        </div>
+        <div class="card">
+          <div class="kpi-label">Total Acumulado</div>
+          <div class="kpi-val" id="kpiTotal">--</div>
+          <div class="kpi-sub" id="kpiTotalSub">Desde Oct 2026</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>Volumen Semanal: Plan vs. Real (+ Bici Equiv.)</span>
+        </div>
+        <div class="chart-wrap">
+          <canvas id="weeklyChart"></canvas>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>Últimas 6 Semanas</span>
+        </div>
+        <div id="recentWeeks"></div>
+      </div>
+    </section>
+
+    <!-- TAB 2: DIARIO -->
+    <section id="tab-diario" class="section">
+      <div class="filters">
+        <button class="chip active" onclick="filterActs('ALL', this)">Todos</button>
+        <button class="chip" onclick="filterActs('Carrera', this)">🏃 Carrera</button>
+        <button class="chip" onclick="filterActs('Bici', this)">🚴 Bici Estática</button>
+        <button class="chip" onclick="filterActs('Fuerza', this)">🏋️ Fuerza</button>
+      </div>
+      <div id="actList"></div>
+    </section>
+
+    <!-- TAB 3: PLAN -->
+    <section id="tab-plan" class="section">
+      <div class="card">
+        <div class="card-title">
+          <span>Macrociclo Híbrido hacia Málaga 2027</span>
+          <span style="font-size:0.74rem;color:var(--muted)">Ritmo objetivo: 3:44.6 /km</span>
+        </div>
+        <div id="planList"></div>
+      </div>
+    </section>
+
+    <!-- TAB 4: GIMNASIO -->
+    <section id="tab-gym" class="section">
+      <div class="card">
+        <div class="card-title">
+          <span>🏋️ Día 1: Fuerza Máxima de Pierna (Lunes)</span>
+          <button class="reset-btn" onclick="resetGym()">Reiniciar</button>
+        </div>
+        <div id="gymDay1"></div>
+      </div>
+      <div class="card">
+        <div class="card-title">
+          <span>🛡️ Día 2: Resistencia Muscular y Tendón (Viernes)</span>
+        </div>
+        <div id="gymDay2"></div>
+      </div>
+    </section>
+  </main>
+
+  <nav class="bottom-nav">
+    <button class="nav-btn active" onclick="switchTab('resumen', this)"><span class="ico">📊</span>Resumen</button>
+    <button class="nav-btn" onclick="switchTab('diario', this)"><span class="ico">📅</span>Diario</button>
+    <button class="nav-btn" onclick="switchTab('plan', this)"><span class="ico">🗺️</span>Plan</button>
+    <button class="nav-btn" onclick="switchTab('gym', this)"><span class="ico">🏋️</span>Gimnasio</button>
+  </nav>
+
+  <script>
+    const DATA = {"updated": "17/12/2026 10:16", "current_monday": "2026-12-14", "days_to_malaga": 346, "gsheets_url": "https://docs.google.com/spreadsheets/d/1hH5_SMY6om_OAkPf0BfFRCwz8LtTeMIyJI6Lz4RUjwk/edit", "weekly": [{"week": "2026-10-05", "tag": "Pre", "fase": "Fase 1: Re-entrada / Vilagarcía", "km_plan": 60, "bici_plan": 0, "tl_plan": 20, "foco": "Post-Gijón / Base", "km_real": 36.7, "run_days": 3, "tl_real": 21.4, "bici_min": 0.0, "fuerza_cnt": 0, "carga_eq": 36.7, "hr_avg": 123}, {"week": "2026-10-12", "tag": "S0", "fase": "Fase 1: Re-entrada / Vilagarcía", "km_plan": 25, "bici_plan": 0, "tl_plan": 0, "foco": "Descanso activo", "km_real": 31.0, "run_days": 3, "tl_real": 13.0, "bici_min": 0.0, "fuerza_cnt": 1, "carga_eq": 31.0, "hr_avg": 116}, {"week": "2026-10-19", "tag": "S1", "fase": "Fase 1: Re-entrada / Vilagarcía", "km_plan": 50, "bici_plan": 0, "tl_plan": 20, "foco": "Re-entrada: 8x1k + 4x2k + 20km Z2", "km_real": 60.2, "run_days": 4, "tl_real": 20.0, "bici_min": 0.0, "fuerza_cnt": 3, "carga_eq": 60.2, "hr_avg": 124}, {"week": "2026-10-26", "tag": "S2", "fase": "Fase 1: Re-entrada / Vilagarcía", "km_plan": 50, "bici_plan": 0, "tl_plan": 21, "foco": "7x1k (3:25) + 4x2k (3:34) + 21km ayunas", "km_real": 49.1, "run_days": 3, "tl_real": 21.0, "bici_min": 23.0, "fuerza_cnt": 1, "carga_eq": 53.3, "hr_avg": 124}, {"week": "2026-11-02", "tag": "S3", "fase": "Fase 1: Re-entrada / Vilagarcía", "km_plan": 50, "bici_plan": 0, "tl_plan": 13, "foco": "6x500m + 6K San Martiño Bueu (3:27/km)", "km_real": 46.9, "run_days": 5, "tl_real": 13.4, "bici_min": 0.0, "fuerza_cnt": 1, "carga_eq": 46.9, "hr_avg": 120}, {"week": "2026-11-09", "tag": "S4", "fase": "Fase 1: Re-entrada / Vilagarcía", "km_plan": 50, "bici_plan": 0, "tl_plan": 17, "foco": "8x1k + Progresivo 16,5 km", "km_real": 48.1, "run_days": 3, "tl_real": 17.1, "bici_min": 0.0, "fuerza_cnt": 2, "carga_eq": 48.1, "hr_avg": 127}, {"week": "2026-11-16", "tag": "S5", "fase": "Fase 1: Re-entrada / Vilagarcía", "km_plan": 55, "bici_plan": 0, "tl_plan": 20, "foco": "8x438m + 3x3k (3:36.6) + 19,5 km prog", "km_real": 50.9, "run_days": 3, "tl_real": 19.5, "bici_min": 0.0, "fuerza_cnt": 2, "carga_eq": 50.9, "hr_avg": 125}, {"week": "2026-11-23", "tag": "S6", "fase": "Fase 1: Re-entrada / Vilagarcía", "km_plan": 50, "bici_plan": 0, "tl_plan": 16, "foco": "10x400m (1:16) + 3x3k (3:39.6)", "km_real": 29.6, "run_days": 2, "tl_real": 15.8, "bici_min": 0.0, "fuerza_cnt": 1, "carga_eq": 29.6, "hr_avg": 140}, {"week": "2026-11-30", "tag": "S7", "fase": "Fase 1: Taper Vilagarcía", "km_plan": 31, "bici_plan": 0, "tl_plan": 10, "foco": "Descarga previa Media Maratón", "km_real": 30.9, "run_days": 3, "tl_real": 10.5, "bici_min": 0.0, "fuerza_cnt": 1, "carga_eq": 30.9, "hr_avg": 121}, {"week": "2026-12-07", "tag": "MM", "fase": "Fase 1: Competición", "km_plan": 28, "bici_plan": 30, "tl_plan": 21, "foco": "Media Maratón Vilagarcía (1:18:16 neto)", "km_real": 27.5, "run_days": 2, "tl_real": 21.3, "bici_min": 30.0, "fuerza_cnt": 0, "carga_eq": 33.0, "hr_avg": 128}, {"week": "2026-12-14", "tag": "S1", "fase": "Fase 2: Invierno (Reconstrucción)", "km_plan": 65, "bici_plan": 90, "tl_plan": 18, "foco": "Arranque híbrido: 65km + 2x45' bici + 2 fuerza", "km_real": 23.6, "run_days": 2, "tl_real": 15.5, "bici_min": 46.0, "fuerza_cnt": 2, "carga_eq": 32.0, "hr_avg": 106}, {"week": "2026-12-21", "tag": "S2", "fase": "Fase 2: Invierno (Reconstrucción)", "km_plan": 72, "bici_plan": 100, "tl_plan": 20, "foco": "Consolidación Z2 + 2 días gimnasio pierna", "km_real": 0.0, "run_days": 0, "tl_real": 0.0, "bici_min": 0.0, "fuerza_cnt": 0, "carga_eq": 0.0, "hr_avg": null}, {"week": "2026-12-28", "tag": "S3", "fase": "Fase 2: Invierno (Reconstrucción)", "km_plan": 78, "bici_plan": 100, "tl_plan": 22, "foco": "Vuelta al umbral VT2 (4x2.000m controlado)", "km_real": 0.0, "run_days": 0, "tl_real": 0.0, "bici_min": 0.0, "fuerza_cnt": 0, "carga_eq": 0.0, "hr_avg": null}, {"week": "2027-01-04", "tag": "S4*", "fase": "Fase 2: Invierno (Descarga)", "km_plan": 60, "bici_plan": 90, "tl_plan": 16, "foco": "Descarga 3:1 y regeneración tendinosa", "km_real": 0.0, "run_days": 0, "tl_real": 0.0, "bici_min": 0.0, "fuerza_cnt": 0, "carga_eq": 0.0, "hr_avg": null}, {"week": "2027-01-11", "tag": "S5", "fase": "Fase 2: Invierno (Base)", "km_plan": 80, "bici_plan": 120, "tl_plan": 23, "foco": "Consolidar 80 km reales + 2 días fuerza", "km_real": 0.0, "run_days": 0, "tl_real": 0.0, "bici_min": 0.0, "fuerza_cnt": 0, "carga_eq": 0.0, "hr_avg": null}, {"week": "2027-01-18", "tag": "S6", "fase": "Fase 2: Invierno (Base)", "km_plan": 84, "bici_plan": 120, "tl_plan": 24, "foco": "3x3.000m VT2 + tirada fluida <120 ppm", "km_real": 0.0, "run_days": 0, "tl_real": 0.0, "bici_min": 0.0, "fuerza_cnt": 0, "carga_eq": 0.0, "hr_avg": null}, {"week": "2027-01-25", "tag": "S7", "fase": "Fase 2: Invierno (Base)", "km_plan": 88, "bici_plan": 120, "tl_plan": 25, "foco": "Introducir 6º día suave opcional (8-9 km Z1)", "km_real": 0.0, "run_days": 0, "tl_real": 0.0, "bici_min": 0.0, "fuerza_cnt": 0, "carga_eq": 0.0, "hr_avg": null}, {"week": "2027-02-01", "tag": "S8*", "fase": "Fase 2: Invierno (Descarga)", "km_plan": 68, "bici_plan": 90, "tl_plan": 18, "foco": "Descarga activa", "km_real": 0.0, "run_days": 0, "tl_real": 0.0, "bici_min": 0.0, "fuerza_cnt": 0, "carga_eq": 0.0, "hr_avg": null}, {"week": "2027-02-08", "tag": "S9", "fase": "Fase 2: Invierno (Base)", "km_plan": 86, "bici_plan": 150, "tl_plan": 25, "foco": "Fartleks Z2/Z3 + fuerza pesada", "km_real": 0.0, "run_days": 0, "tl_real": 0.0, "bici_min": 0.0, "fuerza_cnt": 0, "carga_eq": 0.0, "hr_avg": null}, {"week": "2027-02-15", "tag": "S10", "fase": "Fase 2: Invierno (Base)", "km_plan": 90, "bici_plan": 150, "tl_plan": 26, "foco": "Primer contacto sólido con 90 km/sem", "km_real": 0.0, "run_days": 0, "tl_real": 0.0, "bici_min": 0.0, "fuerza_cnt": 0, "carga_eq": 0.0, "hr_avg": null}, {"week": "2027-02-22", "tag": "S11", "fase": "Fase 2: Invierno (Base)", "km_plan": 92, "bici_plan": 120, "tl_plan": 27, "foco": "Fin bloque invierno (~115 km equiv.)", "km_real": 0.0, "run_days": 0, "tl_real": 0.0, "bici_min": 0.0, "fuerza_cnt": 0, "carga_eq": 0.0, "hr_avg": null}, {"week": "2027-03-01", "tag": "S12*", "fase": "Fase 3: Primavera (Descarga)", "km_plan": 70, "bici_plan": 90, "tl_plan": 18, "foco": "Descarga transición", "km_real": 0.0, "run_days": 0, "tl_real": 0.0, "bici_min": 0.0, "fuerza_cnt": 0, "carga_eq": 0.0, "hr_avg": null}, {"week": "2027-03-08", "tag": "S13", "fase": "Fase 3: Primavera (Umbral)", "km_plan": 90, "bici_plan": 120, "tl_plan": 26, "foco": "8-10x1.000m (3:22) + 4x2.000m (3:35)", "km_real": 0.0, "run_days": 0, "tl_real": 0.0, "bici_min": 0.0, "fuerza_cnt": 0, "carga_eq": 0.0, "hr_avg": null}, {"week": "2027-03-15", "tag": "S14", "fase": "Fase 3: Primavera (Umbral)", "km_plan": 94, "bici_plan": 120, "tl_plan": 27, "foco": "4x3.000m a 3:35-3:37/km", "km_real": 0.0, "run_days": 0, "tl_real": 0.0, "bici_min": 0.0, "fuerza_cnt": 0, "carga_eq": 0.0, "hr_avg": null}, {"week": "2027-03-22", "tag": "S15", "fase": "Fase 3: Primavera (Umbral)", "km_plan": 96, "bici_plan": 120, "tl_plan": 28, "foco": "Tirada progresiva (últimos 6 km a 3:45)", "km_real": 0.0, "run_days": 0, "tl_real": 0.0, "bici_min": 0.0, "fuerza_cnt": 0, "carga_eq": 0.0, "hr_avg": null}, {"week": "2027-03-29", "tag": "S16*", "fase": "Fase 3: Primavera (Descarga)", "km_plan": 74, "bici_plan": 90, "tl_plan": 20, "foco": "Asimilación", "km_real": 0.0, "run_days": 0, "tl_real": 0.0, "bici_min": 0.0, "fuerza_cnt": 0, "carga_eq": 0.0, "hr_avg": null}, {"week": "2027-04-05", "tag": "S17", "fase": "Fase 3: Primavera (Umbral)", "km_plan": 94, "bici_plan": 120, "tl_plan": 27, "foco": "Tempo sostenido 10-12 km a 3:38-3:40", "km_real": 0.0, "run_days": 0, "tl_real": 0.0, "bici_min": 0.0, "fuerza_cnt": 0, "carga_eq": 0.0, "hr_avg": null}, {"week": "2027-04-12", "tag": "S18", "fase": "Fase 3: Primavera (Umbral)", "km_plan": 96, "bici_plan": 120, "tl_plan": 28, "foco": "3x4.000m a 3:36-3:38/km", "km_real": 0.0, "run_days": 0, "tl_real": 0.0, "bici_min": 0.0, "fuerza_cnt": 0, "carga_eq": 0.0, "hr_avg": null}, {"week": "2027-04-19", "tag": "S19", "fase": "Fase 3: Primavera (Umbral)", "km_plan": 98, "bici_plan": 120, "tl_plan": 29, "foco": "Tirada 29 km con últimos 8 km a 3:45", "km_real": 0.0, "run_days": 0, "tl_real": 0.0, "bici_min": 0.0, "fuerza_cnt": 0, "carga_eq": 0.0, "hr_avg": null}, {"week": "2027-04-26", "tag": "S20*", "fase": "Fase 3: Primavera (Descarga)", "km_plan": 75, "bici_plan": 90, "tl_plan": 20, "foco": "Descarga mensual", "km_real": 0.0, "run_days": 0, "tl_real": 0.0, "bici_min": 0.0, "fuerza_cnt": 0, "carga_eq": 0.0, "hr_avg": null}, {"week": "2027-05-03", "tag": "S21", "fase": "Fase 3: Primavera (Umbral)", "km_plan": 92, "bici_plan": 100, "tl_plan": 26, "foco": "Chispa y mantenimiento de umbral", "km_real": 0.0, "run_days": 0, "tl_real": 0.0, "bici_min": 0.0, "fuerza_cnt": 0, "carga_eq": 0.0, "hr_avg": null}, {"week": "2027-05-10", "tag": "S22", "fase": "Fase 3: Primavera (Test)", "km_plan": 95, "bici_plan": 100, "tl_plan": 28, "foco": "Test de control (10K o Media Maratón)", "km_real": 0.0, "run_days": 0, "tl_real": 0.0, "bici_min": 0.0, "fuerza_cnt": 0, "carga_eq": 0.0, "hr_avg": null}, {"week": "2027-05-17", "tag": "S23*", "fase": "Fase 3: Primavera (Descarga)", "km_plan": 70, "bici_plan": 90, "tl_plan": 18, "foco": "Fin bloque primavera", "km_real": 0.0, "run_days": 0, "tl_real": 0.0, "bici_min": 0.0, "fuerza_cnt": 0, "carga_eq": 0.0, "hr_avg": null}, {"week": "2027-05-24", "tag": "S24", "fase": "Fase 4: Verano (Fondo/Cuestas)", "km_plan": 88, "bici_plan": 100, "tl_plan": 25, "foco": "Cuestas cortas (10x150 m) + fuerza", "km_real": 0.0, "run_days": 0, "tl_real": 0.0, "bici_min": 0.0, "fuerza_cnt": 0, "carga_eq": 0.0, "hr_avg": null}, {"week": "2027-05-31", "tag": "S25", "fase": "Fase 4: Verano (Fondo/Cuestas)", "km_plan": 92, "bici_plan": 100, "tl_plan": 26, "foco": "Rodajes a primera hora + bici casa", "km_real": 0.0, "run_days": 0, "tl_real": 0.0, "bici_min": 0.0, "fuerza_cnt": 0, "carga_eq": 0.0, "hr_avg": null}, {"week": "2027-06-07", "tag": "S26", "fase": "Fase 4: Verano (Fondo/Cuestas)", "km_plan": 95, "bici_plan": 100, "tl_plan": 27, "foco": "VT2 controlado en horas frescas", "km_real": 0.0, "run_days": 0, "tl_real": 0.0, "bici_min": 0.0, "fuerza_cnt": 0, "carga_eq": 0.0, "hr_avg": null}, {"week": "2027-06-14", "tag": "S27*", "fase": "Fase 4: Verano (Descarga)", "km_plan": 72, "bici_plan": 90, "tl_plan": 18, "foco": "Descarga", "km_real": 0.0, "run_days": 0, "tl_real": 0.0, "bici_min": 0.0, "fuerza_cnt": 0, "carga_eq": 0.0, "hr_avg": null}, {"week": "2027-06-21", "tag": "S28", "fase": "Fase 4: Verano (Fondo/Cuestas)", "km_plan": 90, "bici_plan": 100, "tl_plan": 26, "foco": "Volumen aeróbico constante", "km_real": 0.0, "run_days": 0, "tl_real": 0.0, "bici_min": 0.0, "fuerza_cnt": 0, "carga_eq": 0.0, "hr_avg": null}, {"week": "2027-06-28", "tag": "S29", "fase": "Fase 4: Verano (Fondo/Cuestas)", "km_plan": 95, "bici_plan": 100, "tl_plan": 27, "foco": "Protocolo geles y sales en tirada larga", "km_real": 0.0, "run_days": 0, "tl_real": 0.0, "bici_min": 0.0, "fuerza_cnt": 0, "carga_eq": 0.0, "hr_avg": null}, {"week": "2027-07-05", "tag": "S30", "fase": "Fase 4: Verano (Fondo/Cuestas)", "km_plan": 98, "bici_plan": 100, "tl_plan": 28, "foco": "Antesala bloque específico", "km_real": 0.0, "run_days": 0, "tl_real": 0.0, "bici_min": 0.0, "fuerza_cnt": 0, "carga_eq": 0.0, "hr_avg": null}, {"week": "2027-07-12", "tag": "S31*", "fase": "Fase 4: Verano (Descarga)", "km_plan": 74, "bici_plan": 45, "tl_plan": 18, "foco": "Descanso y piernas frescas", "km_real": 0.0, "run_days": 0, "tl_real": 0.0, "bici_min": 0.0, "fuerza_cnt": 0, "carga_eq": 0.0, "hr_avg": null}, {"week": "2027-07-19", "tag": "PreE1", "fase": "Fase 4: Verano (Transición)", "km_plan": 88, "bici_plan": 90, "tl_plan": 25, "foco": "Mantenimiento base aeróbica", "km_real": 0.0, "run_days": 0, "tl_real": 0.0, "bici_min": 0.0, "fuerza_cnt": 0, "carga_eq": 0.0, "hr_avg": null}, {"week": "2027-07-26", "tag": "PreE2", "fase": "Fase 4: Verano (Transición)", "km_plan": 92, "bici_plan": 90, "tl_plan": 26, "foco": "Cuestas + ritmo vivo", "km_real": 0.0, "run_days": 0, "tl_real": 0.0, "bici_min": 0.0, "fuerza_cnt": 0, "carga_eq": 0.0, "hr_avg": null}, {"week": "2027-08-02", "tag": "PreE3*", "fase": "Fase 4: Verano (Descarga)", "km_plan": 74, "bici_plan": 45, "tl_plan": 18, "foco": "Descarga pre-específico", "km_real": 0.0, "run_days": 0, "tl_real": 0.0, "bici_min": 0.0, "fuerza_cnt": 0, "carga_eq": 0.0, "hr_avg": null}, {"week": "2027-08-09", "tag": "E-16", "fase": "Fase 5: Específico Málaga", "km_plan": 94, "bici_plan": 80, "tl_plan": 26, "foco": "Arranque ciclo específico", "km_real": 0.0, "run_days": 0, "tl_real": 0.0, "bici_min": 0.0, "fuerza_cnt": 0, "carga_eq": 0.0, "hr_avg": null}, {"week": "2027-08-16", "tag": "E-15", "fase": "Fase 5: Específico Málaga", "km_plan": 98, "bici_plan": 80, "tl_plan": 28, "foco": "28 km con 6 km a Ritmo Maratón (3:45)", "km_real": 0.0, "run_days": 0, "tl_real": 0.0, "bici_min": 0.0, "fuerza_cnt": 0, "carga_eq": 0.0, "hr_avg": null}, {"week": "2027-08-23", "tag": "E-14", "fase": "Fase 5: Específico Málaga", "km_plan": 102, "bici_plan": 45, "tl_plan": 28, "foco": "Superar barrera 100 km", "km_real": 0.0, "run_days": 0, "tl_real": 0.0, "bici_min": 0.0, "fuerza_cnt": 0, "carga_eq": 0.0, "hr_avg": null}, {"week": "2027-08-30", "tag": "E-13*", "fase": "Fase 5: Específico (Descarga)", "km_plan": 78, "bici_plan": 40, "tl_plan": 20, "foco": "Regeneración muscular", "km_real": 0.0, "run_days": 0, "tl_real": 0.0, "bici_min": 0.0, "fuerza_cnt": 0, "carga_eq": 0.0, "hr_avg": null}, {"week": "2027-09-06", "tag": "E-12", "fase": "Fase 5: Específico Málaga", "km_plan": 102, "bici_plan": 45, "tl_plan": 30, "foco": "Primera tirada de 30 km (8 km a 3:45)", "km_real": 0.0, "run_days": 0, "tl_real": 0.0, "bici_min": 0.0, "fuerza_cnt": 0, "carga_eq": 0.0, "hr_avg": null}, {"week": "2027-09-13", "tag": "E-11", "fase": "Fase 5: Específico Málaga", "km_plan": 105, "bici_plan": 45, "tl_plan": 28, "foco": "5x2.000m a 3:34 el jueves", "km_real": 0.0, "run_days": 0, "tl_real": 0.0, "bici_min": 0.0, "fuerza_cnt": 0, "carga_eq": 0.0, "hr_avg": null}, {"week": "2027-09-20", "tag": "E-10", "fase": "Fase 5: Específico Málaga", "km_plan": 108, "bici_plan": 45, "tl_plan": 30, "foco": "30 km (10 km a 3:45) + simulacro geles", "km_real": 0.0, "run_days": 0, "tl_real": 0.0, "bici_min": 0.0, "fuerza_cnt": 0, "carga_eq": 0.0, "hr_avg": null}, {"week": "2027-09-27", "tag": "E-9*", "fase": "Fase 5: Específico (Descarga)", "km_plan": 82, "bici_plan": 40, "tl_plan": 22, "foco": "Descarga y absorción", "km_real": 0.0, "run_days": 0, "tl_real": 0.0, "bici_min": 0.0, "fuerza_cnt": 0, "carga_eq": 0.0, "hr_avg": null}, {"week": "2027-10-04", "tag": "E-8", "fase": "Fase 5: Específico Málaga", "km_plan": 110, "bici_plan": 40, "tl_plan": 32, "foco": "32 km (12 km a 3:45) — fatiga específica", "km_real": 0.0, "run_days": 0, "tl_real": 0.0, "bici_min": 0.0, "fuerza_cnt": 0, "carga_eq": 0.0, "hr_avg": null}, {"week": "2027-10-11", "tag": "E-7", "fase": "Fase 5: Específico Málaga", "km_plan": 112, "bici_plan": 40, "tl_plan": 28, "foco": "3x4.000m a 3:36 el jueves", "km_real": 0.0, "run_days": 0, "tl_real": 0.0, "bici_min": 0.0, "fuerza_cnt": 0, "carga_eq": 0.0, "hr_avg": null}, {"week": "2027-10-18", "tag": "E-6", "fase": "Fase 5: Específico (PICO)", "km_plan": 115, "bici_plan": 30, "tl_plan": 34, "foco": "PICO MÁXIMO: 34 km (14 km a 3:45)", "km_real": 0.0, "run_days": 0, "tl_real": 0.0, "bici_min": 0.0, "fuerza_cnt": 0, "carga_eq": 0.0, "hr_avg": null}, {"week": "2027-10-25", "tag": "E-5*", "fase": "Fase 5: Específico (Descarga)", "km_plan": 85, "bici_plan": 40, "tl_plan": 22, "foco": "Inicio de asimilación", "km_real": 0.0, "run_days": 0, "tl_real": 0.0, "bici_min": 0.0, "fuerza_cnt": 0, "carga_eq": 0.0, "hr_avg": null}, {"week": "2027-11-01", "tag": "E-4", "fase": "Fase 5: Específico Málaga", "km_plan": 95, "bici_plan": 40, "tl_plan": 28, "foco": "Última tirada larga (8 km a 3:45)", "km_real": 0.0, "run_days": 0, "tl_real": 0.0, "bici_min": 0.0, "fuerza_cnt": 0, "carga_eq": 0.0, "hr_avg": null}, {"week": "2027-11-08", "tag": "E-3", "fase": "Fase 5: Taper 1", "km_plan": 75, "bici_plan": 30, "tl_plan": 22, "foco": "Reducción volumen (-25%)", "km_real": 0.0, "run_days": 0, "tl_real": 0.0, "bici_min": 0.0, "fuerza_cnt": 0, "carga_eq": 0.0, "hr_avg": null}, {"week": "2027-11-15", "tag": "E-2", "fase": "Fase 5: Taper 2", "km_plan": 55, "bici_plan": 0, "tl_plan": 15, "foco": "15 km (4 km a 3:45) — piernas frescas", "km_real": 0.0, "run_days": 0, "tl_real": 0.0, "bici_min": 0.0, "fuerza_cnt": 0, "carga_eq": 0.0, "hr_avg": null}, {"week": "2027-11-22", "tag": "E-1", "fase": "MARATÓN DE MÁLAGA", "km_plan": 67, "bici_plan": 0, "tl_plan": 42, "foco": "OBJETIVO: SUB-2h38 (2:37:59)", "km_real": 0.0, "run_days": 0, "tl_real": 0.0, "bici_min": 0.0, "fuerza_cnt": 0, "carga_eq": 0.0, "hr_avg": null}], "activities": [{"fecha": "2026-12-15", "semana": "2026-12-14", "dia": "Martes", "tipo": "Carrera", "nombre": "Cangas Carrera", "dist": 15.47, "dur": 74.3, "pace": "4:48", "hr": 119, "mhr": 133, "cad": 168, "elev": 37, "te": 3.3, "nota": ""}, {"fecha": "2026-12-15", "semana": "2026-12-14", "dia": "Martes", "tipo": "Fuerza", "nombre": "Fuerza", "dist": 0.0, "dur": 47.3, "pace": "", "hr": 100, "mhr": 137, "cad": null, "elev": 0, "te": 2.0, "nota": ""}, {"fecha": "2026-12-15", "semana": "2026-12-14", "dia": "Martes", "tipo": "Bici Estática", "nombre": "Ciclismo en sala", "dist": 0.0, "dur": 45.9, "pace": "", "hr": 75, "mhr": 91, "cad": null, "elev": 0, "te": 0.4, "nota": ""}, {"fecha": "2026-12-14", "semana": "2026-12-14", "dia": "Lunes", "tipo": "Carrera", "nombre": "Cangas Carrera", "dist": 8.06, "dur": 51.4, "pace": "6:22", "hr": 92, "mhr": 121, "cad": 154, "elev": 20, "te": 2.0, "nota": ""}, {"fecha": "2026-12-14", "semana": "2026-12-14", "dia": "Lunes", "tipo": "Fuerza", "nombre": "Fuerza", "dist": 0.0, "dur": 55.5, "pace": "", "hr": 92, "mhr": 155, "cad": null, "elev": 0, "te": 2.1, "nota": ""}, {"fecha": "2026-12-10", "semana": "2026-12-07", "dia": "Jueves", "tipo": "Bici Estática", "nombre": "Ciclismo en sala", "dist": 0.0, "dur": 30.0, "pace": "", "hr": 102, "mhr": 118, "cad": null, "elev": 0, "te": 1.9, "nota": ""}, {"fecha": "2026-12-08", "semana": "2026-12-07", "dia": "Martes", "tipo": "Carrera", "nombre": "Vilagarcía de Arousa Carrera", "dist": 21.3, "dur": 78.3, "pace": "3:40", "hr": 154, "mhr": 180, "cad": 184, "elev": 20, "te": 5.0, "nota": "Media Maratón Vilagarcía (1:18:16 neto)"}, {"fecha": "2026-12-07", "semana": "2026-12-07", "dia": "Lunes", "tipo": "Carrera", "nombre": "Cangas Carrera", "dist": 6.15, "dur": 33.7, "pace": "5:28", "hr": 101, "mhr": 141, "cad": 150, "elev": 24, "te": 2.2, "nota": ""}, {"fecha": "2026-12-06", "semana": "2026-11-30", "dia": "Domingo", "tipo": "Carrera", "nombre": "Cangas Carrera", "dist": 10.38, "dur": 48.2, "pace": "4:38", "hr": 131, "mhr": 159, "cad": 170, "elev": 36, "te": 3.6, "nota": ""}, {"fecha": "2026-12-03", "semana": "2026-11-30", "dia": "Jueves", "tipo": "Carrera", "nombre": "Cangas Carrera", "dist": 10.02, "dur": 48.3, "pace": "4:49", "hr": 117, "mhr": 137, "cad": 167, "elev": 10, "te": 3.1, "nota": ""}, {"fecha": "2026-12-01", "semana": "2026-11-30", "dia": "Martes", "tipo": "Carrera", "nombre": "Cangas Carrera", "dist": 10.46, "dur": 49.5, "pace": "4:44", "hr": 115, "mhr": 132, "cad": 168, "elev": 10, "te": 3.0, "nota": ""}, {"fecha": "2026-12-01", "semana": "2026-11-30", "dia": "Martes", "tipo": "HIIT", "nombre": "HIIT: Personalizado", "dist": 0.0, "dur": 12.2, "pace": "", "hr": 148, "mhr": 179, "cad": null, "elev": 0, "te": 3.0, "nota": ""}, {"fecha": "2026-12-01", "semana": "2026-11-30", "dia": "Martes", "tipo": "Fuerza", "nombre": "Fuerza", "dist": 0.0, "dur": 37.9, "pace": "", "hr": 112, "mhr": 157, "cad": null, "elev": 0, "te": 2.3, "nota": ""}, {"fecha": "2026-11-26", "semana": "2026-11-23", "dia": "Jueves", "tipo": "Carrera", "nombre": "Cangas Carrera", "dist": 15.78, "dur": 65.9, "pace": "4:10", "hr": 136, "mhr": 161, "cad": 176, "elev": 9, "te": 4.6, "nota": "3x3.000m en pista (3:39.6/km)"}, {"fecha": "2026-11-24", "semana": "2026-11-23", "dia": "Martes", "tipo": "Carrera", "nombre": "Cangas Carrera", "dist": 13.79, "dur": 61.8, "pace": "4:29", "hr": 143, "mhr": 176, "cad": 169, "elev": 52, "te": 5.0, "nota": "10x400m en pista (1:16.4 media)"}, {"fecha": "2026-11-23", "semana": "2026-11-23", "dia": "Lunes", "tipo": "Fuerza", "nombre": "Fuerza", "dist": 0.0, "dur": 31.8, "pace": "", "hr": 85, "mhr": 127, "cad": null, "elev": 0, "te": 0.6, "nota": ""}, {"fecha": "2026-11-22", "semana": "2026-11-16", "dia": "Domingo", "tipo": "Carrera", "nombre": "Moaña Carrera", "dist": 19.5, "dur": 82.7, "pace": "4:14", "hr": 129, "mhr": 155, "cad": 175, "elev": 11, "te": 4.8, "nota": ""}, {"fecha": "2026-11-21", "semana": "2026-11-16", "dia": "Sábado", "tipo": "Fuerza", "nombre": "Fuerza", "dist": 0.0, "dur": 37.0, "pace": "", "hr": 87, "mhr": 123, "cad": null, "elev": 0, "te": 0.8, "nota": ""}, {"fecha": "2026-11-19", "semana": "2026-11-16", "dia": "Jueves", "tipo": "Carrera", "nombre": "Cangas Carrera", "dist": 16.85, "dur": 71.0, "pace": "4:12", "hr": 126, "mhr": 149, "cad": 175, "elev": 4, "te": 4.2, "nota": "3x3.000m en pista (3:36.6/km)"}, {"fecha": "2026-11-17", "semana": "2026-11-16", "dia": "Martes", "tipo": "Carrera", "nombre": "Cangas Carrera", "dist": 14.5, "dur": 65.7, "pace": "4:31", "hr": 121, "mhr": 154, "cad": 170, "elev": 60, "te": 3.5, "nota": "8x438m Calle 6 (3:14.5/km)"}, {"fecha": "2026-11-16", "semana": "2026-11-16", "dia": "Lunes", "tipo": "Fuerza", "nombre": "Fuerza", "dist": 0.0, "dur": 49.3, "pace": "", "hr": 98, "mhr": 159, "cad": null, "elev": 0, "te": 2.4, "nota": ""}, {"fecha": "2026-11-15", "semana": "2026-11-09", "dia": "Domingo", "tipo": "Carrera", "nombre": "Cangas Carrera", "dist": 16.56, "dur": 72.3, "pace": "4:22", "hr": 133, "mhr": 153, "cad": 173, "elev": 37, "te": 4.4, "nota": ""}, {"fecha": "2026-11-14", "semana": "2026-11-09", "dia": "Sábado", "tipo": "Fuerza", "nombre": "Fuerza", "dist": 0.0, "dur": 52.5, "pace": "", "hr": 86, "mhr": 134, "cad": null, "elev": 0, "te": 1.0, "nota": ""}, {"fecha": "2026-11-12", "semana": "2026-11-09", "dia": "Jueves", "tipo": "Carrera", "nombre": "Cangas Carrera", "dist": 14.42, "dur": 66.8, "pace": "4:37", "hr": 121, "mhr": 149, "cad": 173, "elev": 18, "te": 3.7, "nota": ""}, {"fecha": "2026-11-10", "semana": "2026-11-09", "dia": "Martes", "tipo": "Carrera", "nombre": "Cangas Carrera", "dist": 17.13, "dur": 79.3, "pace": "4:37", "hr": 128, "mhr": 155, "cad": 170, "elev": 52, "te": 4.3, "nota": ""}, {"fecha": "2026-11-09", "semana": "2026-11-09", "dia": "Lunes", "tipo": "Fuerza", "nombre": "Fuerza", "dist": 0.0, "dur": 44.3, "pace": "", "hr": 92, "mhr": 158, "cad": null, "elev": 0, "te": 2.0, "nota": ""}, {"fecha": "2026-11-08", "semana": "2026-11-02", "dia": "Domingo", "tipo": "Carrera", "nombre": "Cangas Carrera", "dist": 12.89, "dur": 60.6, "pace": "4:42", "hr": 117, "mhr": 133, "cad": 169, "elev": 50, "te": 3.2, "nota": ""}, {"fecha": "2026-11-07", "semana": "2026-11-02", "dia": "Sábado", "tipo": "Carrera", "nombre": "Bueu Carrera", "dist": 5.94, "dur": 20.6, "pace": "3:27", "hr": 149, "mhr": 156, "cad": 184, "elev": 6, "te": 3.7, "nota": "6K San Martiño Bueu (20:35)"}, {"fecha": "2026-11-07", "semana": "2026-11-02", "dia": "Sábado", "tipo": "Carrera", "nombre": "Bueu Carrera", "dist": 3.41, "dur": 22.5, "pace": "6:36", "hr": 101, "mhr": 115, "cad": 136, "elev": 3, "te": 2.0, "nota": ""}, {"fecha": "2026-11-05", "semana": "2026-11-02", "dia": "Jueves", "tipo": "Carrera", "nombre": "Cangas Carrera", "dist": 13.44, "dur": 58.8, "pace": "4:22", "hr": 117, "mhr": 144, "cad": 172, "elev": 18, "te": 3.8, "nota": ""}, {"fecha": "2026-11-03", "semana": "2026-11-02", "dia": "Martes", "tipo": "Carrera", "nombre": "Cangas Carrera", "dist": 11.28, "dur": 53.5, "pace": "4:44", "hr": 114, "mhr": 152, "cad": 169, "elev": 20, "te": 3.3, "nota": ""}, {"fecha": "2026-11-02", "semana": "2026-11-02", "dia": "Lunes", "tipo": "Fuerza", "nombre": "Fuerza", "dist": 0.0, "dur": 47.3, "pace": "", "hr": 71, "mhr": 111, "cad": null, "elev": 0, "te": 0.3, "nota": ""}, {"fecha": "2026-10-31", "semana": "2026-10-26", "dia": "Sábado", "tipo": "Carrera", "nombre": "Cangas Carrera", "dist": 21.02, "dur": 94.1, "pace": "4:28", "hr": 120, "mhr": 133, "cad": 172, "elev": 44, "te": 3.7, "nota": "Tirada 21 km en ayunas (120 ppm)"}, {"fecha": "2026-10-30", "semana": "2026-10-26", "dia": "Viernes", "tipo": "Bici Estática", "nombre": "Ciclismo en sala", "dist": 0.0, "dur": 11.0, "pace": "", "hr": 107, "mhr": 119, "cad": null, "elev": 0, "te": 1.1, "nota": ""}, {"fecha": "2026-10-30", "semana": "2026-10-26", "dia": "Viernes", "tipo": "Fuerza", "nombre": "Fuerza", "dist": 0.0, "dur": 28.9, "pace": "", "hr": 103, "mhr": 145, "cad": null, "elev": 0, "te": 2.1, "nota": ""}, {"fecha": "2026-10-30", "semana": "2026-10-26", "dia": "Viernes", "tipo": "Bici Estática", "nombre": "Ciclismo en sala", "dist": 0.0, "dur": 11.8, "pace": "", "hr": 61, "mhr": 72, "cad": null, "elev": 0, "te": null, "nota": ""}, {"fecha": "2026-10-29", "semana": "2026-10-26", "dia": "Jueves", "tipo": "Carrera", "nombre": "Cangas Carrera", "dist": 14.01, "dur": 61.4, "pace": "4:22", "hr": 129, "mhr": 152, "cad": 174, "elev": 17, "te": 4.1, "nota": "4x2.000m VT2 (3:34.2/km)"}, {"fecha": "2026-10-27", "semana": "2026-10-26", "dia": "Martes", "tipo": "Carrera", "nombre": "Cangas Carrera", "dist": 14.13, "dur": 65.3, "pace": "4:37", "hr": 122, "mhr": 153, "cad": 170, "elev": 18, "te": 3.9, "nota": "7x1.000m (3:25/km)"}, {"fecha": "2026-10-24", "semana": "2026-10-19", "dia": "Sábado", "tipo": "Carrera", "nombre": "Cangas Carrera", "dist": 20.02, "dur": 89.5, "pace": "4:28", "hr": 121, "mhr": 131, "cad": 171, "elev": 27, "te": 3.7, "nota": ""}, {"fecha": "2026-10-23", "semana": "2026-10-19", "dia": "Viernes", "tipo": "Carrera", "nombre": "Cangas Carrera", "dist": 10.64, "dur": 50.0, "pace": "4:41", "hr": 113, "mhr": 128, "cad": 168, "elev": 41, "te": 3.0, "nota": ""}, {"fecha": "2026-10-23", "semana": "2026-10-19", "dia": "Viernes", "tipo": "Fuerza", "nombre": "Fuerza", "dist": 0.0, "dur": 48.5, "pace": "", "hr": 102, "mhr": 169, "cad": null, "elev": 0, "te": 3.0, "nota": ""}, {"fecha": "2026-10-22", "semana": "2026-10-19", "dia": "Jueves", "tipo": "Carrera", "nombre": "Cangas Carrera", "dist": 15.35, "dur": 67.2, "pace": "4:22", "hr": 129, "mhr": 153, "cad": 174, "elev": 62, "te": 4.4, "nota": ""}, {"fecha": "2026-10-20", "semana": "2026-10-19", "dia": "Martes", "tipo": "Carrera", "nombre": "Cangas Carrera", "dist": 14.34, "dur": 63.5, "pace": "4:25", "hr": 133, "mhr": 156, "cad": 174, "elev": 16, "te": 4.5, "nota": ""}, {"fecha": "2026-10-19", "semana": "2026-10-19", "dia": "Lunes", "tipo": "Fuerza", "nombre": "Fuerza", "dist": 0.0, "dur": 44.6, "pace": "", "hr": 74, "mhr": 132, "cad": null, "elev": 0, "te": 0.5, "nota": ""}, {"fecha": "2026-10-19", "semana": "2026-10-19", "dia": "Lunes", "tipo": "Fuerza", "nombre": "Fuerza", "dist": 0.0, "dur": 46.8, "pace": "", "hr": 78, "mhr": 140, "cad": null, "elev": 0, "te": 1.8, "nota": ""}, {"fecha": "2026-10-18", "semana": "2026-10-12", "dia": "Domingo", "tipo": "Carrera", "nombre": "Cangas Carrera", "dist": 13.02, "dur": 60.0, "pace": "4:36", "hr": 119, "mhr": 135, "cad": 172, "elev": 44, "te": 3.3, "nota": ""}, {"fecha": "2026-10-16", "semana": "2026-10-12", "dia": "Viernes", "tipo": "Carrera", "nombre": "Cangas Carrera", "dist": 9.53, "dur": 44.1, "pace": "4:37", "hr": 115, "mhr": 129, "cad": 171, "elev": 41, "te": 3.0, "nota": ""}, {"fecha": "2026-10-15", "semana": "2026-10-12", "dia": "Jueves", "tipo": "Carrera", "nombre": "Cangas Carrera", "dist": 8.54, "dur": 40.8, "pace": "4:46", "hr": 115, "mhr": 127, "cad": 170, "elev": 26, "te": 2.8, "nota": ""}, {"fecha": "2026-10-13", "semana": "2026-10-12", "dia": "Martes", "tipo": "Fuerza", "nombre": "Fuerza", "dist": 0.0, "dur": 26.5, "pace": "", "hr": 98, "mhr": 145, "cad": null, "elev": 0, "te": 2.0, "nota": ""}, {"fecha": "2026-10-10", "semana": "2026-10-05", "dia": "Sábado", "tipo": "Carrera", "nombre": "Gijón Carrera", "dist": 21.37, "dur": 78.9, "pace": "3:41", "hr": 147, "mhr": 161, "cad": 182, "elev": 54, "te": 5.0, "nota": ""}, {"fecha": "2026-10-07", "semana": "2026-10-05", "dia": "Miércoles", "tipo": "Carrera", "nombre": "Cangas Carrera", "dist": 6.68, "dur": 30.1, "pace": "4:30", "hr": 103, "mhr": 125, "cad": 171, "elev": 6, "te": 2.2, "nota": ""}, {"fecha": "2026-10-06", "semana": "2026-10-05", "dia": "Martes", "tipo": "Carrera", "nombre": "Cangas Carrera", "dist": 8.62, "dur": 37.2, "pace": "4:18", "hr": 118, "mhr": 145, "cad": 173, "elev": 8, "te": 3.0, "nota": ""}, {"fecha": "2026-10-02", "semana": "2026-09-28", "dia": "Viernes", "tipo": "Carrera", "nombre": "Cangas Carrera", "dist": 13.34, "dur": 59.6, "pace": "4:28", "hr": 120, "mhr": 149, "cad": 173, "elev": 30, "te": 3.3, "nota": ""}, {"fecha": "2026-10-01", "semana": "2026-09-28", "dia": "Jueves", "tipo": "HIIT", "nombre": "HIIT: Personalizado", "dist": 0.0, "dur": 14.9, "pace": "", "hr": 116, "mhr": 172, "cad": null, "elev": 0, "te": 2.1, "nota": ""}, {"fecha": "2026-10-01", "semana": "2026-09-28", "dia": "Jueves", "tipo": "Fuerza", "nombre": "Fuerza", "dist": 0.0, "dur": 21.1, "pace": "", "hr": 85, "mhr": 130, "cad": null, "elev": 0, "te": 0.7, "nota": ""}]};
+
+    document.getElementById('countdownBadge').textContent = `Faltan ${DATA.days_to_malaga} días`;
+    document.getElementById('updatedTxt').textContent = `Act: ${DATA.updated}`;
+    document.getElementById('sheetLink').href = DATA.gsheets_url;
+
+    // Find current week
+    const curW = DATA.weekly.find(w => w.week === DATA.current_monday) || DATA.weekly[DATA.weekly.length - 1];
+    const pct = curW.km_plan > 0 ? Math.min(100, Math.round((curW.km_real / curW.km_plan) * 100)) : 0;
+    document.getElementById('kpiKm').textContent = `${curW.km_real} km`;
+    document.getElementById('kpiKmSub').textContent = `Objetivo: ${curW.km_plan} km (${pct}%)`;
+    document.getElementById('kpiKmBar').style.width = `${pct}%`;
+    document.getElementById('kpiEq').textContent = `${curW.carga_eq} km`;
+    document.getElementById('kpiCross').textContent = `${curW.bici_min}' / ${curW.fuerza_cnt}F`;
+
+    const totalKm = DATA.weekly.reduce((acc, w) => acc + w.km_real, 0).toFixed(0);
+    const totalRuns = DATA.activities.filter(a => a.tipo.includes('Carrera')).length;
+    document.getElementById('kpiTotal').textContent = `${totalKm} km`;
+    document.getElementById('kpiTotalSub').textContent = `${totalRuns} sesiones de carrera`;
+
+    // Chart: show from Oct 2026 to Feb 2027 (active + next 8 weeks)
+    const curIdx = DATA.weekly.findIndex(w => w.week === DATA.current_monday);
+    const chartSlice = DATA.weekly.slice(0, Math.min(DATA.weekly.length, (curIdx >= 0 ? curIdx : 10) + 7));
+
+    new Chart(document.getElementById('weeklyChart'), {
+      type: 'bar',
+      data: {
+        labels: chartSlice.map(w => w.week.slice(5)),
+        datasets: [
+          {
+            label: 'Km Plan',
+            data: chartSlice.map(w => w.km_plan),
+            backgroundColor: 'rgba(148, 163, 184, 0.28)',
+            borderColor: 'rgba(148, 163, 184, 0.6)',
+            borderWidth: 1,
+            borderRadius: 4
+          },
+          {
+            label: 'Km Reales',
+            data: chartSlice.map(w => w.km_real),
+            backgroundColor: 'rgba(56, 189, 248, 0.85)',
+            borderRadius: 4
+          },
+          {
+            label: 'Carga Equiv. (+Bici)',
+            data: chartSlice.map(w => w.carga_eq),
+            type: 'line',
+            borderColor: '#22c55e',
+            backgroundColor: '#22c55e',
+            tension: 0.3,
+            pointRadius: 3
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { labels: { color: '#cbd5e1', font: { size: 11 } } }
+        },
+        scales: {
+          x: { ticks: { color: '#94a3b8', font: { size: 10 } }, grid: { display: false } },
+          y: { ticks: { color: '#94a3b8', font: { size: 10 } }, grid: { color: 'rgba(51,65,85,0.5)' } }
+        }
+      }
+    });
+
+    // Recent weeks summary
+    const recentSlice = DATA.weekly.slice(Math.max(0, curIdx - 5), curIdx + 1).reverse();
+    document.getElementById('recentWeeks').innerHTML = recentSlice.map(w => `
+      <div class="plan-row ${w.week === DATA.current_monday ? 'current' : ''}">
+        <div><b>${w.week.slice(5)}</b><br><span style="font-size:0.7rem;color:var(--muted)">${w.tag}</span></div>
+        <div>
+          <span style="color:var(--text)">${w.km_real} / ${w.km_plan} km</span>
+          <span style="font-size:0.74rem;color:var(--muted);display:block">TL: ${w.tl_real} km · Bici: ${w.bici_min}' · Fuerza: ${w.fuerza_cnt}</span>
+        </div>
+        <div class="plan-km">${w.carga_eq} eq</div>
+      </div>
+    `).join('');
+
+    // Activities list
+    function renderActs(filter) {
+      const list = DATA.activities.filter(a => filter === 'ALL' || a.tipo.includes(filter));
+      document.getElementById('actList').innerHTML = list.map(a => {
+        const cls = a.tipo.includes('Carrera') ? 't-run' : a.tipo.includes('Bici') ? 't-bike' : a.tipo === 'Fuerza' ? 't-gym' : 't-other';
+        return `
+          <div class="act-item">
+            <div class="act-top">
+              <span class="act-type ${cls}">${a.tipo}</span>
+              <span class="act-date">${a.dia} ${a.fecha}</span>
+            </div>
+            <div class="act-metrics">
+              ${a.dist > 0 ? `<span><b>${a.dist} km</b></span>` : ''}
+              <span><b>${a.dur} min</b></span>
+              ${a.pace ? `<span>Ritmo <b>${a.pace} /km</b></span>` : ''}
+              ${a.hr ? `<span>❤️ <b>${a.hr}</b>${a.mhr ? '/' + a.mhr : ''} ppm</span>` : ''}
+              ${a.cad ? `<span>⚡ ${a.cad} spm</span>` : ''}
+            </div>
+            ${a.nota ? `<div class="act-note">★ ${a.nota}</div>` : ''}
+          </div>
+        `;
+      }).join('');
+    }
+    renderActs('ALL');
+
+    function filterActs(f, btn) {
+      document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+      btn.classList.add('active');
+      renderActs(f);
+    }
+
+    // Plan list (from Dec 2026 onwards)
+    const futurePlan = DATA.weekly.filter(w => w.week >= '2026-12-07');
+    document.getElementById('planList').innerHTML = futurePlan.map(w => `
+      <div class="plan-row ${w.week === DATA.current_monday ? 'current' : ''}">
+        <div><b>${w.week}</b><br><span style="font-size:0.7rem;color:var(--accent)">${w.tag}</span></div>
+        <div>
+          <div style="font-weight:600">${w.foco}</div>
+          <div style="font-size:0.72rem;color:var(--muted)">${w.fase} · TL: ${w.tl_plan} km · Bici: ${w.bici_plan}'</div>
+        </div>
+        <div class="plan-km">${w.km_plan} km</div>
+      </div>
+    `).join('');
+
+    // Gym checklist with localStorage
+    const gym1 = [
+      ["g1_1", "Peso Muerto Hexagonal (Trap Bar)", "4 x 5 reps · RIR 2 · Descanso 2'30" · Subida explosiva"],
+      ["g1_2", "Zancadas Búlgaras con Mancuernas", "3 x 6 reps/pierna · Estabilidad pélvica · RIR 2"],
+      ["g1_3", "Sóleo Sentado en Máquina (90º)", "4 x 10 reps · Lento (3" bajada, 1" pausa) · Protege Aquiles"],
+      ["g1_4", "Curl Femoral Excéntrico (Isquio)", "3 x 8 reps · Bajada controlada 3-4" · Sin dolor agudo"],
+      ["g1_5", "Aductores / Abductores en Máquina", "2 x 12 reps · Control de cadera"],
+      ["g1_6", "Pogo Jumps Reactivos (solo si Aquiles 0/10)", "3 x 15 rebotes suaves · Mínimo contacto con el suelo"]
+    ];
+    const gym2 = [
+      ["g2_1", "Prensa o Sentadilla Goblet/Barra", "3 x 10 reps · Resistencia muscular de cuádriceps · RIR 2-3"],
+      ["g2_2", "Puente de Glúteo Unilateral Isométrico", "3 x 35-40" por pierna · Blindaje de isquio proximal"],
+      ["g2_3", "Elevación de Talones Isométrica Pesada", "3 x 45" · Salud del tendón de Aquiles"],
+      ["g2_4", "Core Anti-Rotación (Plancha lateral / Deadbug)", "3 rondas · Postura en fatiga maratoniana"],
+      ["g2_5", "Bici Estática Z1-Z2 (en casa)", "45 min · 85-95 rpm · 85-100 ppm · Cero impacto"]
+    ];
+
+    function renderGym(elId, items) {
+      document.getElementById(elId).innerHTML = items.map(([id, title, desc]) => {
+        const checked = localStorage.getItem(id) === '1';
+        return `
+          <div class="gym-item ${checked ? 'done' : ''}" id="wrap_${id}">
+            <input type="checkbox" id="${id}" ${checked ? 'checked' : ''} onchange="toggleGym('${id}')" />
+            <label for="${id}">
+              <b>${title}</b>
+              <span class="gym-desc">${desc}</span>
+            </label>
+          </div>
+        `;
+      }).join('');
+    }
+    function toggleGym(id) {
+      const cb = document.getElementById(id);
+      localStorage.setItem(id, cb.checked ? '1' : '0');
+      document.getElementById('wrap_' + id).classList.toggle('done', cb.checked);
+    }
+    function resetGym() {
+      [...gym1, ...gym2].forEach(([id]) => localStorage.removeItem(id));
+      renderGym('gymDay1', gym1);
+      renderGym('gymDay2', gym2);
+    }
+    renderGym('gymDay1', gym1);
+    renderGym('gymDay2', gym2);
+
+    function switchTab(name, btn) {
+      document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+      document.getElementById('tab-' + name).classList.add('active');
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      window.scrollTo(0, 0);
+    }
+  </script>
+</body>
+</html>
